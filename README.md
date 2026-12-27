@@ -11,10 +11,10 @@ The package has no dependencies and contains:
 
 ## Usage via CDN
 
-The URL below only works after `br-geojson-bairros` version `0.1.0` is published to npm:
+Files are served by jsDelivr from the `v0.1.0` tag. To load another municipality, change the 7-digit IBGE code in the URL:
 
 ```js
-const url = "https://cdn.jsdelivr.net/npm/br-geojson-bairros@0.1.0/data/bairros/3106200.geojson";
+const url = "https://cdn.jsdelivr.net/gh/henriquemalvar/br-geojson-bairros@0.1.0/data/bairros/3106200.geojson";
 const response = await fetch(url);
 if (!response.ok) {
   throw new Error(`HTTP ${response.status}`);
@@ -24,6 +24,10 @@ console.log(geojson.features.length);
 ```
 
 ## Usage in Node.js
+
+```sh
+npm install github:henriquemalvar/br-geojson-bairros#v0.1.0
+```
 
 The Node.js examples require **Node.js 20.10 or newer** running as an **ES module** (a `.mjs` file or `"type": "module"` in `package.json`).
 
