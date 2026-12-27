@@ -125,6 +125,8 @@ Modificações em relação aos arquivos originais do IBGE:
 - remoção de colunas como distrito, subdistrito e regiões
 - inclusão de `hc-key` e da sigla da UF (`uf`)
 
+Os arquivos de `data/` são gerados a partir do arquivo original do IBGE com `python3 build_bairros.py`, no código-fonte, que baixa cerca de 55 MB e exige Shapely 2.1.
+
 A validação completa da geometria roda com `python3 validar_geometria.py`, no código-fonte, e exige Shapely 2; ela não vem no pacote instalado.
 
 ## Aviso

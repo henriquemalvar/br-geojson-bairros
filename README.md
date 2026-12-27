@@ -125,6 +125,8 @@ Modifications made from the original IBGE files:
 - columns such as district, subdistrict, and regions removed
 - `hc-key` and the state abbreviation (`uf`) added
 
+The files in `data/` are generated from the original IBGE file with `python3 build_bairros.py`, in the source code, which downloads about 55 MB and requires Shapely 2.1.
+
 Full geometry validation runs with `python3 validar_geometria.py` in the source code and requires Shapely 2; it is not included in the installed package.
 
 ## Disclaimer
