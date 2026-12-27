@@ -23,6 +23,8 @@ const geojson = await response.json();
 console.log(geojson.features.length);
 ```
 
+The CDN currently fails for some municipalities with `403 Package size exceeded the configured limit of 50 MB`, because this repository is larger than the limit it applies to GitHub sources. For production, install the package or download the files you need and serve them from your own site.
+
 ## Usage in Node.js
 
 ```sh
