@@ -137,7 +137,7 @@ This is an independent project with no affiliation with IBGE. Boundaries come fr
 
 ## License
 
-Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode) (see [LICENSE](LICENSE)).
+Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). See [LICENSE](LICENSE) for the full legal text and [NOTICE](NOTICE) for the required attribution, the caveat about IBGE licensing, and the list of modifications.
 
 The [IBGE technical note](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102268.pdf) covers the Digital Municipal Mesh (*Malha Municipal Digital*) and its derived products. The [2022 census tract mesh documentation](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102138.pdf), from which the neighborhoods are derived, states on page 57 of the PDF that the areas were calculated from the 2022 Digital Municipal Mesh, but does not include its own license statement. Applying CC BY 4.0 to the neighborhoods is this project's reading, not a statement by IBGE.
 

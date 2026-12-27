@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -443,23 +444,23 @@ function getNpmPackFiles(cwd) {
   }
 }
 
-function validateLicense(licenseContent) {
-  assert.ok(licenseContent.includes(licenseUrl), "LICENSE sem link legal da CC BY 4.0");
-  assert.ok(licenseContent.includes(technicalNoteUrl), "LICENSE sem link da nota técnica do IBGE");
-  assert.ok(licenseContent.includes(censusMeshDocUrl), "LICENSE sem link da documentação da malha de setores");
-  assert.ok(licenseContent.includes("page 57"), "LICENSE sem menção em inglês à page 57");
-  assert.ok(licenseContent.includes("página 57"), "LICENSE sem menção em português à página 57");
-  assert.ok(licenseContent.includes(noOwnLicenseEn), "LICENSE sem ressalva em inglês de ausência de licença própria");
-  assert.ok(licenseContent.includes(readingPhraseEn), "LICENSE sem aviso em inglês de leitura deste projeto");
-  assert.ok(licenseContent.includes(noOwnLicensePt), "LICENSE sem ressalva em português de ausência de licença própria");
-  assert.ok(licenseContent.includes(readingPhrasePt), "LICENSE sem aviso em português de leitura deste projeto");
-  assert.ok(licenseContent.includes("when sharing"), "LICENSE sem regra em inglês para compartilhar");
-  assert.ok(licenseContent.includes("ao compartilhar"), "LICENSE sem regra em português para compartilhar");
-  assert.equal(licenseContent.includes("reusing"), false, "LICENSE ainda exige crédito ao reutilizar (inglês)");
-  assert.equal(licenseContent.includes("reutilizar"), false, "LICENSE ainda exige crédito ao reutilizar");
-  assert.equal(licenseContent.includes("adaptados para GeoJSON"), false, "LICENSE ainda usa adaptados para GeoJSON");
-  assert.ok(licenseContent.includes(attributionEn), "LICENSE sem linha de crédito em inglês");
-  assert.ok(licenseContent.includes(attributionPt), "LICENSE sem linha de crédito em português");
+function validateNotice(noticeContent) {
+  assert.ok(noticeContent.includes(licenseUrl), "NOTICE sem link legal da CC BY 4.0");
+  assert.ok(noticeContent.includes(technicalNoteUrl), "NOTICE sem link da nota técnica do IBGE");
+  assert.ok(noticeContent.includes(censusMeshDocUrl), "NOTICE sem link da documentação da malha de setores");
+  assert.ok(noticeContent.includes("page 57"), "NOTICE sem menção em inglês à page 57");
+  assert.ok(noticeContent.includes("página 57"), "NOTICE sem menção em português à página 57");
+  assert.ok(noticeContent.includes(noOwnLicenseEn), "NOTICE sem ressalva em inglês de ausência de licença própria");
+  assert.ok(noticeContent.includes(readingPhraseEn), "NOTICE sem aviso em inglês de leitura deste projeto");
+  assert.ok(noticeContent.includes(noOwnLicensePt), "NOTICE sem ressalva em português de ausência de licença própria");
+  assert.ok(noticeContent.includes(readingPhrasePt), "NOTICE sem aviso em português de leitura deste projeto");
+  assert.ok(noticeContent.includes("when sharing"), "NOTICE sem regra em inglês para compartilhar");
+  assert.ok(noticeContent.includes("ao compartilhar"), "NOTICE sem regra em português para compartilhar");
+  assert.equal(noticeContent.includes("reusing"), false, "NOTICE ainda exige crédito ao reutilizar (inglês)");
+  assert.equal(noticeContent.includes("reutilizar"), false, "NOTICE ainda exige crédito ao reutilizar");
+  assert.equal(noticeContent.includes("adaptados para GeoJSON"), false, "NOTICE ainda usa adaptados para GeoJSON");
+  assert.ok(noticeContent.includes(attributionEn), "NOTICE sem linha de crédito em inglês");
+  assert.ok(noticeContent.includes(attributionPt), "NOTICE sem linha de crédito em português");
 
   const requiredTerms = [
     "MultiPolygon",
@@ -475,7 +476,7 @@ function validateLicense(licenseContent) {
     "sigla da UF"
   ];
   for (const term of requiredTerms) {
-    assert.ok(licenseContent.includes(term), `LICENSE sem termo de modificação: ${term}`);
+    assert.ok(noticeContent.includes(term), `NOTICE sem termo de modificação: ${term}`);
   }
 }
 
@@ -488,7 +489,7 @@ function validatePackageDistribution(pkg, packedList) {
   assert.ok(Array.isArray(pkg.files), "package.json sem array files");
 
   const packed = new Set(packedList);
-  for (const required of ["package.json", "data/index.json", "LICENSE", "README.md", "README.pt-BR.md"]) {
+  for (const required of ["package.json", "data/index.json", "LICENSE", "NOTICE", "README.md", "README.pt-BR.md"]) {
     assert.ok(packed.has(required), `${required} ausente do pacote`);
   }
 
@@ -501,7 +502,7 @@ function validatePackageDistribution(pkg, packedList) {
 
   const geojsonFiles = packedList.filter((item) => item.startsWith("data/bairros/") && item.endsWith(".geojson"));
   assert.equal(geojsonFiles.length, 895, `esperado 895 GeoJSONs no pacote, obtido ${geojsonFiles.length}`);
-  assert.equal(packedList.length, 900, `esperado 900 arquivos no pacote, obtido ${packedList.length}`);
+  assert.equal(packedList.length, 901, `esperado 901 arquivos no pacote, obtido ${packedList.length}`);
 }
 
 function makeSquareFeature(cdBairro, minX, minY, maxX, maxY, uf = "MG", codigo = "3106200", municipio = "Teste") {
@@ -865,6 +866,8 @@ test("cobertura, licença e requisitos dos READMEs batem com os dados", () => {
     validateReadmeCoverage(content, spec, index, expectedByUf, expectedMunicipios, expectedBairros);
     assert.ok(content.includes("CC BY 4.0"), `${spec.file} não cita CC BY 4.0`);
     assert.ok(content.includes(licenseUrl), `${spec.file} sem link legal da CC BY 4.0`);
+    assert.ok(content.includes("[LICENSE](LICENSE)"), `${spec.file} sem link para LICENSE`);
+    assert.ok(content.includes("[NOTICE](NOTICE)"), `${spec.file} sem link para NOTICE`);
     assert.ok(content.includes(technicalNoteUrl), `${spec.file} sem link da nota técnica do IBGE`);
     assert.ok(content.includes(censusMeshDocUrl), `${spec.file} sem link da documentação da malha de setores`);
     assert.ok(content.includes(spec.pageRef), `${spec.file} sem menção à página 57`);
@@ -885,13 +888,13 @@ test("cobertura, licença e requisitos dos READMEs batem com os dados", () => {
     }
   }
 
-  const licenseContent = fs.readFileSync(path.join(rootDir, "LICENSE"), "utf8");
-  validateLicense(licenseContent);
+  const noticeContent = fs.readFileSync(path.join(rootDir, "NOTICE"), "utf8");
+  validateNotice(noticeContent);
 });
 
-test("validação do LICENSE falha em cópia temporária se a ressalva sair em inglês ou português", () => {
-  const original = fs.readFileSync(path.join(rootDir, "LICENSE"), "utf8");
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "br-geojson-license-"));
+test("validação do NOTICE falha em cópia temporária se a ressalva sair em inglês ou português", () => {
+  const original = fs.readFileSync(path.join(rootDir, "NOTICE"), "utf8");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "br-geojson-notice-"));
   try {
     const cases = [
       {
@@ -927,10 +930,10 @@ test("validação do LICENSE falha em cópia temporária se a ressalva sair em i
     ];
 
     for (const item of cases) {
-      const tempLicensePath = path.join(tmpDir, `${item.name}.LICENSE`);
-      fs.writeFileSync(tempLicensePath, item.content, "utf8");
-      const loaded = fs.readFileSync(tempLicensePath, "utf8");
-      assert.throws(() => validateLicense(loaded), item.error, item.name);
+      const tempNoticePath = path.join(tmpDir, `${item.name}.NOTICE`);
+      fs.writeFileSync(tempNoticePath, item.content, "utf8");
+      const loaded = fs.readFileSync(tempNoticePath, "utf8");
+      assert.throws(() => validateNotice(loaded), item.error, item.name);
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -973,7 +976,21 @@ test("validação dos READMEs rejeita números errados e separador incompatível
   assert.throws(() => parseIntLocalized("17,575", "."), /Número inválido/);
 });
 
-test("exports abrem arquivos válidos e npm pack seleciona exatamente o pacote", () => {
+test("LICENSE contém o texto oficial da CC BY 4.0 e npm pack inclui LICENSE e NOTICE", () => {
+  const license = fs.readFileSync(path.join(rootDir, "LICENSE"));
+  assert.ok(license.toString("utf8").startsWith("Attribution 4.0 International\n\n"), "Início do LICENSE incorreto");
+  assert.equal(
+    createHash("sha256").update(license).digest("hex"),
+    "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+    "SHA-256 do LICENSE difere do texto oficial da CC BY 4.0"
+  );
+  for (const file of ["LICENSE", "NOTICE"]) {
+    assert.ok(packageJson.files.includes(file), `${file} ausente de files no package.json`);
+  }
+  validatePackageDistribution(packageJson, getNpmPackFiles(rootDir));
+});
+
+test("exports abrem arquivos válidos e a validação rejeita main fora de files", () => {
   const resolvedIndex = readExportedJson("br-geojson-bairros/data/index.json");
   assert.equal(resolvedIndex.filePath, indexPath);
   assert.equal(resolvedIndex.data["3106200"].nome, "Belo Horizonte");
@@ -989,9 +1006,6 @@ test("exports abrem arquivos válidos e npm pack seleciona exatamente o pacote",
   assert.equal(santaInes.properties.nome, "Santa Inês");
   assert.equal(santaInes.properties["hc-key"], "br-mg-3106200001");
 
-  const packedFiles = getNpmPackFiles(rootDir);
-  validatePackageDistribution(packageJson, packedFiles);
-
   assert.throws(
     () => readExportedJson("br-geojson-bairros/data/bairros/3550308.geojson"),
     { code: "ENOENT" }
@@ -1004,6 +1018,7 @@ test("exports abrem arquivos válidos e npm pack seleciona exatamente o pacote",
     fs.mkdirSync(path.join(tmpDir, "exemplo"));
     fs.writeFileSync(path.join(tmpDir, "exemplo", "index.html"), "<!DOCTYPE html>");
     fs.writeFileSync(path.join(tmpDir, "LICENSE"), "");
+    fs.writeFileSync(path.join(tmpDir, "NOTICE"), "");
     fs.writeFileSync(path.join(tmpDir, "README.md"), "");
     fs.writeFileSync(path.join(tmpDir, "README.pt-BR.md"), "");
     fs.mkdirSync(path.join(tmpDir, "data"));

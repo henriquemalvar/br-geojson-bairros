@@ -137,7 +137,7 @@ Este é um projeto independente, sem vínculo com o IBGE. Os limites seguem a ma
 
 ## Licença
 
-Licenciado sob [Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode) (ver [LICENSE](LICENSE)).
+Licenciado sob [Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Consulte [LICENSE](LICENSE) para o texto legal completo e [NOTICE](NOTICE) para o crédito obrigatório, a ressalva sobre o licenciamento do IBGE e a lista de modificações.
 
 A [nota técnica do IBGE](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102268.pdf) cobre a Malha Municipal Digital e seus derivados. A [documentação da malha de setores censitários de 2022](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102138.pdf), de onde saem os bairros, informa na página 57 do PDF que as áreas foram calculadas a partir da Malha Municipal Digital 2022, mas não traz licença própria. Aplicar a CC BY 4.0 aos bairros é a leitura deste projeto, não uma declaração do IBGE.
 
