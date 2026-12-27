@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exemplo br-geojson-bairros</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --fill: #dbeafe;
+      --stroke: #1d4ed8;
+      --active: #2563eb;
+      --active-stroke: #0f172a;
+      --selected: #1d4ed8;
+      --selected-stroke: #0f172a;
+      --error: #b91c1c;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --fill: #1e3a5f;
+        --stroke: #60a5fa;
+        --active: #3b82f6;
+        --active-stroke: #f8fafc;
+        --selected: #60a5fa;
+        --selected-stroke: #f8fafc;
+        --error: #f87171;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: 600;
+    }
+
+    select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      max-width: 100%;
+    }
+
+    output {
+      display: block;
+      min-height: 1.5rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .map-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 75vh;
+    }
+
+    svg path {
+      fill: var(--fill);
+      stroke: var(--stroke);
+      stroke-width: 0.7;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.12s ease;
+      outline: none;
+      cursor: pointer;
+    }
+
+    svg path:hover,
+    svg path:focus,
+    svg path.ativo {
+      fill: var(--active);
+      stroke: var(--active-stroke);
+      stroke-width: 1.5;
+    }
+
+    svg path.selecionado {
+      fill: var(--selected);
+      stroke: var(--selected-stroke);
+      stroke-width: 1.8;
+    }
+
+    .erro {
+      color: var(--error);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Bairros por município (br-geojson-bairros)</h1>
+      <div class="controls">
+        <label for="cidade">Cidade:</label>
+        <select id="cidade" disabled>
+          <option>Carregando lista...</option>
+        </select>
+      </div>
+      <output id="info" aria-live="polite">Carregando índice...</output>
+    </header>
+    <section class="map-card">
+      <svg id="mapa" viewBox="0 0 900 700" role="group" aria-label="Mapa de bairros"></svg>
+    </section>
+  </main>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const VIEW_WIDTH = 900;
+    const VIEW_HEIGHT = 700;
+    const PADDING = 24;
+
+    const selectEl = document.getElementById("cidade");
+    const infoEl = document.getElementById("info");
+    const svgEl = document.getElementById("mapa");
+
+    let indice = {};
+    let resumoAtual = "";
+    let bairroSelecionado = null;
+    let requisicaoAtual = 0;
+    let controladorAtual = null;
+
+    function formatarTotalBairros(total) {
+      return `${total} ${total === 1 ? "bairro" : "bairros"}`;
+    }
+
+    function mostrarErro(mensagem) {
+      infoEl.textContent = mensagem;
+      infoEl.classList.add("erro");
+    }
+
+    function limparErro() {
+      infoEl.classList.remove("erro");
+    }
+
+    function extrairPoligonos(geometry) {
+      if (geometry.type === "Polygon") {
+        return [geometry.coordinates];
+      }
+      if (geometry.type === "MultiPolygon") {
+        return geometry.coordinates;
+      }
+      return [];
+    }
+
+    function calcularLimites(features) {
+      let minLon = Infinity;
+      let maxLon = -Infinity;
+      let minLat = Infinity;
+      let maxLat = -Infinity;
+
+      for (const feature of features) {
+        const poligonos = extrairPoligonos(feature.geometry);
+        for (const poligono of poligonos) {
+          for (const anel of poligono) {
+            for (const [lon, lat] of anel) {
+              if (lon < minLon) minLon = lon;
+              if (lon > maxLon) maxLon = lon;
+              if (lat < minLat) minLat = lat;
+              if (lat > maxLat) maxLat = lat;
+            }
+          }
+        }
+      }
+
+      return { minLon, maxLon, minLat, maxLat };
+    }
+
+    function criarProjetor(limites) {
+      const midLat = (limites.minLat + limites.maxLat) / 2;
+      const cosLat = Math.cos((midLat * Math.PI) / 180);
+      const largura = Math.max((limites.maxLon - limites.minLon) * cosLat, 1e-9);
+      const altura = Math.max(limites.maxLat - limites.minLat, 1e-9);
+      const escala = Math.min(
+        (VIEW_WIDTH - PADDING * 2) / largura,
+        (VIEW_HEIGHT - PADDING * 2) / altura
+      );
+      const offsetX = (VIEW_WIDTH - largura * escala) / 2;
+      const offsetY = (VIEW_HEIGHT - altura * escala) / 2;
+
+      return (lon, lat) => [
+        offsetX + (lon - limites.minLon) * cosLat * escala,
+        offsetY + (limites.maxLat - lat) * escala
+      ];
+    }
+
+    function construirPath(geometry, projetar) {
+      const comandos = [];
+      for (const poligono of extrairPoligonos(geometry)) {
+        for (const anel of poligono) {
+          anel.forEach(([lon, lat], idx) => {
+            const [x, y] = projetar(lon, lat);
+            const cmd = idx === 0 ? "M" : "L";
+            comandos.push(`${cmd}${x.toFixed(2)},${y.toFixed(2)}`);
+          });
+          comandos.push("Z");
+        }
+      }
+      return comandos.join(" ");
+    }
+
+    function selecionarBairro(path, props) {
+      if (bairroSelecionado && bairroSelecionado.path === path) {
+        path.setAttribute("aria-pressed", "false");
+        path.classList.remove("selecionado");
+        bairroSelecionado = null;
+        infoEl.textContent = resumoAtual;
+        return;
+      }
+
+      if (bairroSelecionado) {
+        bairroSelecionado.path.setAttribute("aria-pressed", "false");
+        bairroSelecionado.path.classList.remove("selecionado");
+      }
+
+      path.setAttribute("aria-pressed", "true");
+      path.classList.add("selecionado");
+      bairroSelecionado = { path, props };
+      infoEl.textContent = `Selecionado: ${props.nome} (${props.cd_bairro})`;
+    }
+
+    function desenharCidade(codigo, geojson) {
+      svgEl.textContent = "";
+      bairroSelecionado = null;
+      const meta = indice[codigo];
+      const features = geojson.features || [];
+      if (features.length === 0) {
+        svgEl.setAttribute("aria-label", `Sem bairros para ${meta.nome}`);
+        resumoAtual = `${meta.nome} (${meta.uf}): nenhum bairro encontrado.`;
+        infoEl.textContent = resumoAtual;
+        return;
+      }
+
+      const limites = calcularLimites(features);
+      const projetar = criarProjetor(limites);
+      const fragment = document.createDocumentFragment();
+      const totalTexto = formatarTotalBairros(features.length);
+
+      svgEl.setAttribute(
+        "aria-label",
+        `Mapa de ${totalTexto} de ${meta.nome} (${meta.uf})`
+      );
+      resumoAtual = `${meta.nome} (${meta.uf}): ${totalTexto}. Passe o mouse, use Tab ou pressione Enter/Espaço para selecionar.`;
+      infoEl.textContent = resumoAtual;
+
+      for (const feature of features) {
+        const props = feature.properties;
+        const rotulo = `${props.nome} (${props.cd_bairro})`;
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", construirPath(feature.geometry, projetar));
+        path.setAttribute("fill-rule", "evenodd");
+        path.setAttribute("tabindex", "0");
+        path.setAttribute("role", "button");
+        path.setAttribute("aria-label", rotulo);
+        path.setAttribute("aria-pressed", "false");
+        path.dataset.nome = props.nome;
+        path.dataset.cdBairro = props.cd_bairro;
+
+        const title = document.createElementNS(SVG_NS, "title");
+        title.textContent = rotulo;
+        path.appendChild(title);
+
+        const ativar = () => {
+          path.classList.add("ativo");
+          if (bairroSelecionado && bairroSelecionado.path === path) {
+            infoEl.textContent = `Selecionado: ${rotulo}`;
+          } else {
+            infoEl.textContent = rotulo;
+          }
+        };
+
+        const desativar = () => {
+          path.classList.remove("ativo");
+          if (bairroSelecionado) {
+            infoEl.textContent = `Selecionado: ${bairroSelecionado.props.nome} (${bairroSelecionado.props.cd_bairro})`;
+          } else {
+            infoEl.textContent = resumoAtual;
+          }
+        };
+
+        path.addEventListener("mouseenter", ativar);
+        path.addEventListener("mouseleave", desativar);
+        path.addEventListener("focus", ativar);
+        path.addEventListener("blur", desativar);
+        path.addEventListener("click", () => selecionarBairro(path, props));
+        path.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            if (event.repeat) {
+              return;
+            }
+            selecionarBairro(path, props);
+          }
+        });
+
+        fragment.appendChild(path);
+      }
+
+      svgEl.appendChild(fragment);
+    }
+
+    async function carregarCidade(codigo) {
+      const idRequisicao = ++requisicaoAtual;
+      if (controladorAtual) {
+        controladorAtual.abort();
+      }
+      const controlador = new AbortController();
+      controladorAtual = controlador;
+      svgEl.textContent = "";
+      resumoAtual = "";
+      bairroSelecionado = null;
+
+      limparErro();
+      const meta = indice[codigo];
+      infoEl.textContent = `Carregando ${meta.nome} (${meta.uf})...`;
+      svgEl.setAttribute("aria-label", `Carregando mapa de ${meta.nome} (${meta.uf})`);
+
+      try {
+        const response = await fetch(`../data/bairros/${codigo}.geojson`, {
+          signal: controlador.signal
+        });
+        if (idRequisicao !== requisicaoAtual || selectEl.value !== codigo || controlador.signal.aborted) {
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const geojson = await response.json();
+        if (idRequisicao !== requisicaoAtual || selectEl.value !== codigo || controlador.signal.aborted) {
+          return;
+        }
+        limparErro();
+        desenharCidade(codigo, geojson);
+      } catch (err) {
+        if (
+          (err && err.name === "AbortError") ||
+          controlador.signal.aborted ||
+          idRequisicao !== requisicaoAtual ||
+          selectEl.value !== codigo
+        ) {
+          return;
+        }
+        svgEl.textContent = "";
+        bairroSelecionado = null;
+        svgEl.setAttribute("aria-label", `Erro ao carregar mapa de ${meta.nome} (${meta.uf})`);
+        mostrarErro(
+          `Não foi possível carregar ../data/bairros/${codigo}.geojson (${err.message}). Sirva a raiz do pacote por HTTP local.`
+        );
+      } finally {
+        if (controladorAtual === controlador) {
+          controladorAtual = null;
+        }
+      }
+    }
+
+    async function iniciar() {
+      try {
+        const response = await fetch("../data/index.json");
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        indice = await response.json();
+      } catch (err) {
+        selectEl.textContent = "";
+        const option = document.createElement("option");
+        option.textContent = "Lista indisponível";
+        selectEl.appendChild(option);
+        selectEl.disabled = true;
+        svgEl.setAttribute("aria-label", "Mapa indisponível");
+        mostrarErro(
+          `Não foi possível carregar ../data/index.json (${err.message}). Sirva a raiz do pacote por HTTP local (ex.: abrindo via http:// em vez de file://).`
+        );
+        return;
+      }
+
+      const entradas = Object.entries(indice).sort((a, b) => {
+        const cmpNome = a[1].nome.localeCompare(b[1].nome, "pt-BR");
+        if (cmpNome !== 0) return cmpNome;
+        return a[1].uf.localeCompare(b[1].uf, "pt-BR");
+      });
+
+      selectEl.textContent = "";
+      for (const [codigo, meta] of entradas) {
+        const option = document.createElement("option");
+        option.value = codigo;
+        option.textContent = `${meta.nome} (${meta.uf}) - ${formatarTotalBairros(meta.total)}`;
+        selectEl.appendChild(option);
+      }
+
+      selectEl.disabled = false;
+      const inicial = Object.hasOwn(indice, "3106200") ? "3106200" : entradas[0][0];
+      selectEl.value = inicial;
+      selectEl.addEventListener("change", () => carregarCidade(selectEl.value));
+      await carregarCidade(inicial);
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "name": "br-geojson-bairros",
+  "version": "0.1.0",
+  "description": "GeoJSON neighborhood boundaries for Brazilian municipalities from IBGE 2022 Census",
+  "keywords": [
+    "brazil",
+    "brasil",
+    "geojson",
+    "neighborhoods",
+    "bairros",
+    "ibge",
+    "censo-2022",
+    "gis",
+    "maps",
+    "polygons"
+  ],
+  "author": "Henrique Malvar",
+  "license": "CC-BY-4.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/henriquemalvar/br-geojson-bairros.git"
+  },
+  "homepage": "https://github.com/henriquemalvar/br-geojson-bairros#readme",
+  "bugs": {
+    "url": "https://github.com/henriquemalvar/br-geojson-bairros/issues"
+  },
+  "engines": {
+    "node": ">=20.10"
+  },
+  "files": [
+    "data",
+    "LICENSE",
+    "README.md",
+    "README.pt-BR.md"
+  ],
+  "exports": {
+    "./data/index.json": "./data/index.json",
+    "./data/bairros/*.geojson": "./data/bairros/*.geojson"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

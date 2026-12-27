@@ -1,0 +1,36 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+This package distributes the Malha de Bairros do Censo Demográfico 2022 (IBGE), adapted to GeoJSON by Henrique Malvar, under Creative Commons Attribution 4.0 International (CC BY 4.0), according to this project's reading below.
+
+Este pacote distribui a Malha de Bairros do Censo Demográfico 2022 (IBGE), adaptada para GeoJSON por Henrique Malvar, sob Creative Commons Atribuição 4.0 Internacional (CC BY 4.0), conforme a leitura deste projeto abaixo.
+
+Note on IBGE licensing (English):
+The IBGE technical note (https://biblioteca.ibge.gov.br/visualizacao/livros/liv102268.pdf) covers the Digital Municipal Mesh (Malha Municipal Digital) and its derived products. The 2022 census tract mesh documentation (https://biblioteca.ibge.gov.br/visualizacao/livros/liv102138.pdf), from which the neighborhoods are derived, states on page 57 of the PDF that the areas were calculated from the 2022 Digital Municipal Mesh, but does not include its own license statement. Applying CC BY 4.0 to the neighborhoods is this project's reading, not a statement by IBGE.
+
+Nota sobre o licenciamento do IBGE (Português):
+A nota técnica do IBGE (https://biblioteca.ibge.gov.br/visualizacao/livros/liv102268.pdf) cobre a Malha Municipal Digital e seus derivados. A documentação da malha de setores censitários de 2022 (https://biblioteca.ibge.gov.br/visualizacao/livros/liv102138.pdf), de onde saem os bairros, informa na página 57 do PDF que as áreas foram calculadas a partir da Malha Municipal Digital 2022, mas não traz licença própria. Aplicar a CC BY 4.0 aos bairros é a leitura deste projeto, não uma declaração do IBGE.
+
+Full legal text of the license / Texto legal completo da licença:
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Mandatory attribution when sharing (English):
+Source: IBGE, Malha de Bairros do Censo Demográfico 2022, adapted to GeoJSON by Henrique Malvar (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/legalcode).
+
+Crédito obrigatório ao compartilhar (Português):
+Fonte: IBGE, Malha de Bairros do Censo Demográfico 2022, adaptada para GeoJSON por Henrique Malvar (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/legalcode).
+
+Modifications from the original IBGE files:
+- conversion to GeoJSON
+- coordinates rounded to 6 decimal places
+- split into one file per municipality
+- multiple rows for parts of the same neighborhood merged into MultiPolygon (391 neighborhoods)
+- columns such as district, subdistrict, and regions removed
+- hc-key and state abbreviation (UF) added
+
+Modificações em relação aos arquivos originais do IBGE:
+- conversão para GeoJSON
+- arredondamento das coordenadas para 6 casas decimais
+- separação em um arquivo por município
+- partes do mesmo bairro, que vinham em várias linhas, unidas em MultiPolygon (391 bairros)
+- remoção de colunas como distrito, subdistrito e regiões
+- inclusão de hc-key e da sigla da UF
